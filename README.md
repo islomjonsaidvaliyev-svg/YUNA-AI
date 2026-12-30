@@ -1,33 +1,41 @@
-# YUNA AI
+# YUNA AI — Android Voice Assistant
 
-YUNA AI is a Kotlin + Jetpack Compose Android voice-assistant starter project.
+YUNA is a native Android voice-first AI assistant built with Kotlin and Jetpack Compose.
 
-## Included in this version
+## Implemented in this branch
 
-- Dark, mobile-first chat interface.
-- First-run setup for an OpenAI-compatible HTTPS endpoint, API key, and model.
+- Native Android app with animated dark YUNA HUD.
+- HTTPS OpenAI-compatible Chat Completions configuration.
 - API key stored with AndroidX EncryptedSharedPreferences.
-- Text chat using the OpenAI-compatible Chat Completions format.
-- Android speech-to-text input and TextToSpeech output (available voices depend on the device).
-- User-controlled `Hey YUNA` listening service with a foreground notification.
-- GitHub Actions workflow to build and upload a debug APK.
+- Uzbek-first AI system instruction and chat history.
+- Speech recognition input and Android Text-to-Speech output (voice/language support depends on installed Android speech services).
+- Opt-in foreground service for the "Hey YUNA" wake phrase; continuous recognition reliability depends on the device speech provider, microphone permission, Android background limits, and battery management.
+- Local Android actions:
+  - Open matching installed launcher apps (for example, "YouTube'ni och").
+  - List launchable apps.
+  - Open Wi-Fi, Bluetooth, and general Android settings pages.
+  - Raise/lower/mute device audio where Android permits it.
+- Local reminders using AlarmManager and Android notifications. Notification permission must be granted on Android 13+.
+- GitHub Actions workflow for unit tests and debug APK artifact.
 
-## Setup
+## Current limitations — do not treat as implemented
 
-1. Install the APK from the GitHub Actions artifact.
-2. Open YUNA and grant microphone permission; allow notifications so the listening status is visible.
-3. Enter an HTTPS Chat Completions endpoint, API key, and model name.
-4. Save the settings and start chatting.
-5. Turn on **Hey YUNA tinglash** while YUNA is open to start the foreground listening service.
-
-The endpoint must support the OpenAI-compatible `POST /v1/chat/completions` request format.
-
-## Android voice limitations
-
-Wake-word listening is best-effort, not a hardware-level always-on hotword engine. It uses Android's SpeechRecognizer and may require network services, battery, and an available recognition language. Android requires the user to start the microphone foreground service while the app is visible and to grant microphone permission. A persistent notification is shown while listening. Android 14+ restricts microphone foreground services started from the background, and Android 15+ does not allow launching them from `BOOT_COMPLETED`. Force-stop, battery management, manufacturer software, or speech-recognition availability can stop or interrupt listening.
-
-YUNA does not have unrestricted phone control. It can only perform actions implemented through public Android APIs and permissions explicitly granted by the user.
+- No unrestricted JARVIS-style control of the whole phone. Android permissions and OS security boundaries remain in force.
+- No direct Wi-Fi/Bluetooth radio toggling on modern Android; YUNA opens the official settings screen.
+- No banking/payment execution, message sending, social publishing, or permanent file deletion integration yet.
+- No Accessibility Service automation, Notification Listener, camera vision, or MediaProjection screen analysis yet.
+- No web search integration yet.
+- The wake phrase is based on Android SpeechRecognizer, not a dedicated always-on low-power wake-word model. It may stop under vendor battery management and is not guaranteed to work with the screen off.
+- Reminders currently understand simple Uzbek forms such as "Ertaga soat 8 ga eslatma qo'y". Check notification permission and device alarm/battery settings.
 
 ## Build
 
-Pushes to `main` run **Android APK** in GitHub Actions. The workflow uploads `YUNA-AI-debug` as a downloadable artifact. The APK is considered ready only after the workflow completes successfully.
+The GitHub Actions workflow runs:
+- `gradle testDebugUnitTest`
+- `gradle assembleDebug`
+
+The debug APK is uploaded as the `YUNA-AI-debug-apk` workflow artifact.
+
+## API setup
+
+Configure an HTTPS endpoint compatible with OpenAI Chat Completions, a supported model ID, and your API key inside the app. Never commit API keys to the repository.
