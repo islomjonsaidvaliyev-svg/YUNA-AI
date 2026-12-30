@@ -133,14 +133,6 @@ private fun YunaApp(prefs: android.content.SharedPreferences) {
             status = "HEY YUNA FAOL"
         } else status = "MIKROFON RUXSATI KERAK"
     }
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -210,44 +202,16 @@ private fun YunaApp(prefs: android.content.SharedPreferences) {
         if (prompt.isEmpty() || loading) return
         input = ""
         history.add(ChatLine("user", prompt))
-        val localAnswer = scheduleLocalReminder(context, prompt) ?: executeLocalCommand(context, prompt)
-        if (localAnswer != null) {
-            history.add(ChatLine("assistant", localAnswer))
-            persistHistory()
-            status = "BUYRUQ BAJARILDI"
-            if (prefs.getBoolean("voice_reply", true)) speak(localAnswer)
-            if (wakeEnabled) {
-                context.sendBroadcast(Intent(WakeWordService.ACTION_RESUME).setPackage(context.packageName))
-            }
-            return
-        }
         persistHistory()
         loading = true
         status = "YUNA TAHLIL QILMOQDA..."
         scope.launch {
-            val requestHistory = history.toList()
-            val answer = withContext(Dispatchers.IO) { sendToYuna(endpoint, apiKey, model, requestHistory) }
+            val answer = withContext(Dispatchers.IO) { sendToYuna(endpoint, apiKey, model, history.toList()) }
             history.add(ChatLine("assistant", answer))
             persistHistory()
             loading = false
             status = "TIZIM TAYYOR"
             if (prefs.getBoolean("voice_reply", true)) speak(answer)
-            // The wake listener pauses while the user speaks a command. Resume it
-            // after the response so "Hey YUNA" can be used again.
-            if (wakeEnabled) {
-                context.sendBroadcast(Intent(WakeWordService.ACTION_RESUME).setPackage(context.packageName))
-            }
-        }
-    }
-
-    // Restore the opt-in wake listener when the app is opened again.
-    LaunchedEffect(Unit) {
-        if (wakeEnabled && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            runCatching {
-                ContextCompat.startForegroundService(context, Intent(context, WakeWordService::class.java))
-            }.onFailure {
-                status = "HEY YUNA XIZMATINI ISHGA TUSHIRIB BO‘LMADI"
-            }
         }
     }
 
@@ -278,7 +242,7 @@ private fun YunaApp(prefs: android.content.SharedPreferences) {
                             prefs.edit().putString("endpoint", endpoint.trim()).putString("key", apiKey.trim()).putString("model", model.trim()).apply()
                             setup = false; settings = false
                         },
-                        enabled = isSafeHttpsEndpoint(endpoint) && apiKey.isNotBlank() && apiKey.length <= 4096 && model.isNotBlank() && model.length <= 120,
+                        enabled = endpoint.startsWith("https://") && apiKey.isNotBlank() && model.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)
                     ) { Text("CONNECT YUNA", fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp) }
                     if (!setup) TextButton(onClick = { settings = false }) { Text("ORTGA") }
@@ -295,7 +259,7 @@ private fun YunaApp(prefs: android.content.SharedPreferences) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(7.dp).background(Color(0xFF39E59B), CircleShape))
                             Spacer(Modifier.width(5.dp))
-                            Text("READY", color = Color(0xFF39E59B), fontSize = 9.sp)
+                            Text("ONLINE", color = Color(0xFF39E59B), fontSize = 9.sp)
                             IconButton(onClick = { settings = true }) { Icon(Icons.Default.Settings, "Sozlamalar", tint = cyan) }
                         }
                     }
@@ -414,37 +378,22 @@ private fun ApiField(label: String, value: String, onValue: (String) -> Unit, hi
 }
 
 private suspend fun sendToYuna(endpoint: String, key: String, model: String, history: List<ChatLine>): String {
-    if (!isSafeHttpsEndpoint(endpoint) || key.isBlank() || key.length > 4096 || model.isBlank() || model.length > 120) {
-        return "API sozlamalari noto‘g‘ri. HTTPS endpoint, model va API kalitini tekshiring."
-    }
     return try {
         val messages = JSONArray()
         messages.put(JSONObject().put("role", "system").put("content",
             "Sen YUNA nomli foydali, aniq va muloyim AI yordamchisan. Foydalanuvchi qaysi tilda yozsa, shu tilda javob ber. O‘zbekcha savollarga tabiiy, ravon o‘zbek tilida, lotin yozuvida javob ber. Bilmagan narsangni to‘qib chiqarmagin."))
-        history.takeLast(30).forEach { line ->
-            if (line.role == "user" || line.role == "assistant") {
-                messages.put(JSONObject().put("role", line.role).put("content", line.text.take(6000)))
-            }
-        }
+        history.takeLast(30).forEach { messages.put(JSONObject().put("role", it.role).put("content", it.text)) }
         val payload = JSONObject().put("model", model).put("messages", messages).put("temperature", 0.65)
             .toString().toRequestBody("application/json".toMediaType())
-        val client = OkHttpClient.Builder()
-            .callTimeout(45, TimeUnit.SECONDS)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(45, TimeUnit.SECONDS)
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .build()
-        val request = Request.Builder().url(endpoint.trim()).header("Authorization", "Bearer $key").post(payload).build()
+        val client = OkHttpClient.Builder().callTimeout(75, TimeUnit.SECONDS).build()
+        val request = Request.Builder().url(endpoint).header("Authorization", "Bearer $key").post(payload).build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return "API so‘rovi bajarilmadi (HTTP ${response.code}). Endpoint, model va API kalitini tekshiring."
-            val responseBuffer = okio.Buffer()
-            response.body?.source()?.read(responseBuffer, 128_000)
-            val raw = responseBuffer.readUtf8()
-            JSONObject(raw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
-                ?.takeIf { it.isNotBlank() }?.take(8000) ?: "API javobida matn topilmadi."
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) "API xatoligi (${response.code}): ${raw.take(350)}"
+            else JSONObject(raw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
+                ?.takeIf { it.isNotBlank() } ?: "API javobida matn topilmadi."
         }
-    } catch (_: Exception) {
-        "API bilan xavfsiz ulanish amalga oshmadi. Internet, HTTPS endpoint, model va API kalitini tekshiring."
+    } catch (e: Exception) {
+        "Ulanishda xatolik: ${e.message ?: "noma'lum xatolik"}. API endpoint, model, kalit va internetni tekshiring."
     }
 }
