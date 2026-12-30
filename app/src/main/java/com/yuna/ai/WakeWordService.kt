@@ -100,7 +100,7 @@ class WakeWordService : Service() {
 
     private fun detectWakePhrase(text: String) {
         val normalized = text.lowercase().replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
-        if (!wakeSent && (normalized.contains("hey yuna") || normalized.contains("hey aris") || normalized.contains("hey airis"))) {
+        if (!wakeSent && (normalized.contains("Hey YUNA") || normalized.contains("hey jervis") || normalized.contains("hey yuna") || normalized.contains("hey aris") || normalized.contains("hey airis"))) {
             wakeSent = true
             pausedForCommand = true
             runCatching { recognizer?.cancel() }
@@ -114,8 +114,8 @@ class WakeWordService : Service() {
         val speech = recognizer ?: return
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "uz-UZ")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-US")
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
