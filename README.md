@@ -1,15 +1,33 @@
 # YUNA AI
 
-YUNA AI is an Android voice assistant built with Kotlin and Jetpack Compose.
+YUNA AI is a Kotlin + Jetpack Compose Android voice-assistant starter project.
 
-## Current status
+## Included in this version
 
-Initial project scaffold is being added. The app is designed around an OpenAI-compatible API endpoint, secure local credential storage, Uzbek/Russian/English speech input and output, and Android-supported app actions.
+- Dark, mobile-first chat interface.
+- First-run setup for an OpenAI-compatible HTTPS endpoint, API key, and model.
+- API key stored with AndroidX EncryptedSharedPreferences.
+- Text chat using the OpenAI-compatible Chat Completions format.
+- Android speech-to-text input and TextToSpeech output (available voices depend on the device).
+- User-controlled `Hey YUNA` listening service with a foreground notification.
+- GitHub Actions workflow to build and upload a debug APK.
 
-## Android limitations
+## Setup
 
-Wake-word listening uses a user-started microphone foreground service. Android requires microphone permission and a visible foreground-service notification. Android 14+ restricts starting microphone services from the background, and Android 15+ does not allow launching microphone foreground services from `BOOT_COMPLETED`. Force-stop and device battery policies can stop listening. YUNA cannot silently control every phone feature; actions remain limited to Android APIs and granted permissions.
+1. Install the APK from the GitHub Actions artifact.
+2. Open YUNA and grant microphone permission; allow notifications so the listening status is visible.
+3. Enter an HTTPS Chat Completions endpoint, API key, and model name.
+4. Save the settings and start chatting.
+5. Turn on **Hey YUNA tinglash** while YUNA is open to start the foreground listening service.
+
+The endpoint must support the OpenAI-compatible `POST /v1/chat/completions` request format.
+
+## Android voice limitations
+
+Wake-word listening is best-effort, not a hardware-level always-on hotword engine. It uses Android's SpeechRecognizer and may require network services, battery, and an available recognition language. Android requires the user to start the microphone foreground service while the app is visible and to grant microphone permission. A persistent notification is shown while listening. Android 14+ restricts microphone foreground services started from the background, and Android 15+ does not allow launching them from `BOOT_COMPLETED`. Force-stop, battery management, manufacturer software, or speech-recognition availability can stop or interrupt listening.
+
+YUNA does not have unrestricted phone control. It can only perform actions implemented through public Android APIs and permissions explicitly granted by the user.
 
 ## Build
 
-GitHub Actions will build a debug APK when the Android project scaffold is complete.
+Pushes to `main` run **Android APK** in GitHub Actions. The workflow uploads `YUNA-AI-debug` as a downloadable artifact. The APK is considered ready only after the workflow completes successfully.
