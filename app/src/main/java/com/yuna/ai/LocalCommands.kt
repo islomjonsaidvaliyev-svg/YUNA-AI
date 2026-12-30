@@ -16,7 +16,7 @@ object LocalCommands {
     fun execute(context: Context, raw: String): String? {
         val text = raw.lowercase(Locale.ROOT).trim()
         val intent = when {
-            listOf("wifi sozlam", "wi-fi sozlam", "wi fi sozlam", "вайфай настрой").any(text::contains) ->
+            listOf("wifi sozlam", "wi-fi sozlam", "wi fi sozlam", "вайфай настрой").any { text.contains(it) } ->
                 Intent(Settings.ACTION_WIFI_SETTINGS)
             listOf("bluetooth sozlam", "блютуз настрой").any(text::contains) ->
                 Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
@@ -41,7 +41,7 @@ object LocalCommands {
         }
 
         val appPrefix = listOf("ilovani och ", "och ilova ", "open app ", "открой приложение ")
-            .firstOrNull(text::startsWith) ?: return null
+            .firstOrNull { text.startsWith(it) } ?: return null
         val requested = text.removePrefix(appPrefix).trim()
         if (requested.isBlank()) return "Qaysi ilovani ochay?"
         return try {
