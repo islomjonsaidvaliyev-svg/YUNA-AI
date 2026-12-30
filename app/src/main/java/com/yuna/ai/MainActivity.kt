@@ -71,11 +71,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         prefs.edit().putString("endpoint", endpoint.trim())
                             .putString("api_key", apiKey.trim()).putString("model", model.trim()).apply()
                     },
-                    ask = { prompt -> ApiClient.chat(
-                        prefs.getString("endpoint", "") ?: "",
-                        prefs.getString("api_key", "") ?: "",
-                        prefs.getString("model", "") ?: "", prompt
-                    ) },
+                    ask = { prompt ->
+                        LocalCommands.execute(this, prompt) ?: ApiClient.chat(
+                            prefs.getString("endpoint", "") ?: "",
+                            prefs.getString("api_key", "") ?: "",
+                            prefs.getString("model", "") ?: "", prompt
+                        )
+                    },
                     speak = { say(it) },
                     listen = { callback ->
                         speechCallback = callback
