@@ -18,15 +18,15 @@ object LocalCommands {
         val intent = when {
             listOf("wifi sozlam", "wi-fi sozlam", "wi fi sozlam", "вайфай настрой").any { text.contains(it) } ->
                 Intent(Settings.ACTION_WIFI_SETTINGS)
-            listOf("bluetooth sozlam", "блютуз настрой").any(text::contains) ->
+            listOf("bluetooth sozlam", "блютуз настрой").any { text.contains(it) } ->
                 Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-            listOf("telefon sozlam", "settingsni och", "sozlamalarni och", "настройки открой").any(text::contains) ->
+            listOf("telefon sozlam", "settingsni och", "sozlamalarni och", "настройки открой").any { text.contains(it) } ->
                 Intent(Settings.ACTION_SETTINGS)
-            listOf("budilnik", "alarm och", "будильник").any(text::contains) ->
+            listOf("budilnik", "alarm och", "будильник").any { text.contains(it) } ->
                 Intent(AlarmClock.ACTION_SHOW_ALARMS)
-            listOf("kalendarni och", "calendar och", "календарь открой").any(text::contains) ->
+            listOf("kalendarni och", "calendar och", "календарь открой").any { text.contains(it) } ->
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
-            listOf("kamerani och", "kamera och", "камеру открой").any(text::contains) ->
+            listOf("kamerani och", "kamera och", "камеру открой").any { text.contains(it) } ->
                 Intent(MediaStore.ACTION_IMAGE_CAPTURE)
             else -> null
         }
